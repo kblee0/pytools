@@ -2,7 +2,6 @@
 import argparse
 import os
 import sys
-
 from concurrent.futures import ThreadPoolExecutor
 
 from pytools._cli import create_parser
