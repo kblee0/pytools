@@ -5,6 +5,16 @@ import re
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from pytools._cli import create_parser
+
+COMMAND_NAME = "bundle-html"
+COMMAND_HELP = "HTML 내 로컬 리소스(이미지, CSS, 첨부파일)를 인라인 번들링합니다."
+COMMAND_DESC = (
+    "HTML 파일 내의 로컬 <img>, CSS url(...), 첨부파일 <a href=\"...\"> 리소스를\n"
+    "Base64 Data URI로 변환하여 단일 HTML 파일로 번들링합니다."
+)
+DEFAULT_EXTS = [".pdf", ".zip", ".7z", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".csv", ".txt"]
+
 
 def to_data_uri(file_path: Path, force_octet_stream: bool = False) -> str:
     mime, _ = mimetypes.guess_type(file_path.name)
@@ -89,14 +99,30 @@ def bundle_html(input_html: Path, output_html: Path, attach_exts: set[str]) -> N
     output_html.write_text(html, encoding="utf-8")
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("input_html", type=Path)
-    parser.add_argument("output_html", type=Path)
+def add_arguments(parser: argparse.ArgumentParser) -> None:
+    """bundle-html 명령어의 인자와 옵션을 파서에 등록합니다."""
+    parser.add_argument("input_html", type=Path, help="입력 HTML 파일 경로")
+    parser.add_argument("output_html", type=Path, help="번들링된 출력 HTML 파일 경로")
     parser.add_argument(
         "--exts",
         nargs="*",
-        default=[".pdf", ".zip", ".7z", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".csv", ".txt"],
+        metavar="EXT",
+        default=DEFAULT_EXTS,
+        help="Base64 인라인 첨부할 링크 확장자 목록 (기본값: 주요 문서/압축 파일 확장자)",
     )
-    args = parser.parse_args()
+
+
+def run(args: argparse.Namespace) -> None:
+    """파싱된 인자로 HTML 번들링을 실행합니다."""
     bundle_html(args.input_html, args.output_html, {e.lower() for e in args.exts})
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = create_parser(prog=f"pytools {COMMAND_NAME}", description=COMMAND_DESC)
+    add_arguments(parser)
+    args = parser.parse_args(argv)
+    run(args)
+
+
+if __name__ == "__main__":
+    main()

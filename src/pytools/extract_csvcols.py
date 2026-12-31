@@ -4,6 +4,15 @@ import glob
 
 import pandas as pd
 
+from pytools._cli import create_parser
+
+COMMAND_NAME = "extract-csv"
+COMMAND_HELP = "CSV 파일에서 지정한 컬럼을 추출하여 새 CSV로 저장합니다."
+COMMAND_DESC = (
+    "컬럼 목록 CSV 파일에 정의된 컬럼들을 입력 CSV 파일(들)에서 추출하고,\n"
+    "중복 컬럼(.1, .2 등)을 병합하여 새로운 CSV 파일로 저장합니다."
+)
+
 
 def extract_columns_to_new_csv(param: object):
     # 컬럼 목록 CSV 파일 읽기
@@ -39,22 +48,40 @@ def extract_columns_to_new_csv(param: object):
         print_head = False
         if oencoding == 'utf-8-sig': oencoding = 'utf-8'
 
-if __name__ == "__main__":
-    # ArgumentParser 객체 생성
-    parser = argparse.ArgumentParser(prog='csvext', description='CSV Extractor.')
-    parser.add_argument('-c', '--columns', metavar='column_csv_filename', required=True, help='columns csv file name')
-    parser.add_argument('-o', '--output', metavar='output_filename', required=True, help='output csv file name')
-    parser.add_argument('--ienc', metavar='input_encoding', help='input encoding (default utf-8)', default='utf-8')
-    parser.add_argument('--oenc', metavar='output_encoding', help='output encoding (default utf-8-sig)', default='utf-8-sig')
-    parser.add_argument('-n', '--noheader', help='no print csv header', action='store_true', default=False)
-    parser.add_argument('files', nargs='+', help='Input csv file name')
+def add_arguments(parser: argparse.ArgumentParser) -> None:
+    """extract-csv 명령어의 인자와 옵션을 파서에 등록합니다."""
+    parser.add_argument("files", nargs="+", help="입력 CSV 파일 경로 또는 와일드카드 패턴")
+    parser.add_argument(
+        "-c", "--columns", metavar="FILE", required=True, help="추출할 컬럼 목록이 담긴 CSV 파일 경로"
+    )
+    parser.add_argument("-o", "--output", metavar="FILE", required=True, help="출력 CSV 파일 경로")
+    parser.add_argument(
+        "--ienc", metavar="ENCODING", default="utf-8", help="입력 파일 인코딩 (기본값: utf-8)"
+    )
+    parser.add_argument(
+        "--oenc", metavar="ENCODING", default="utf-8-sig", help="출력 파일 인코딩 (기본값: utf-8-sig)"
+    )
+    parser.add_argument(
+        "-n", "--noheader", action="store_true", default=False, help="출력 CSV에 헤더를 포함하지 않음"
+    )
 
-    args = parser.parse_args()
 
+def run(args: argparse.Namespace) -> None:
+    """파싱된 인자로 CSV 컬럼 추출을 실행합니다."""
     rfiles = []
     for file in args.files:
         rfiles.extend(sorted(glob.glob(file)))
 
     args.files = rfiles
-
     extract_columns_to_new_csv(args)
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = create_parser(prog=f"pytools {COMMAND_NAME}", description=COMMAND_DESC)
+    add_arguments(parser)
+    args = parser.parse_args(argv)
+    run(args)
+
+
+if __name__ == "__main__":
+    main()

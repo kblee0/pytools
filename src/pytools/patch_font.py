@@ -13,6 +13,15 @@ import os
 import sys
 from fontTools.ttLib import TTFont, TTCollection
 
+from pytools._cli import create_parser
+
+COMMAND_NAME = "patch-font"
+COMMAND_HELP = "TTF 폰트의 FixedPitch 설정, 합자(Ligature) 제거 및 TTC 패키징을 수행합니다."
+COMMAND_DESC = (
+    "TTF 폰트 파일 일괄 패치 도구입니다.\n"
+    "FixedPitch 메타데이터 설정, GSUB 합자(Ligature) 제거 및 .ttc 패키징을 지원합니다."
+)
+
 
 def apply_fixed_pitch(font: TTFont) -> None:
     """폰트의 FixedPitch 관련 메타데이터 플래그를 설정합니다."""
@@ -99,9 +108,10 @@ def patch_font(font_path: str, set_fixed: bool, remove_liga: bool) -> TTFont:
     return font
 
 
-def main():
-    parser = argparse.ArgumentParser(
-        description="TTF 폰트 파일 일괄 패치 도구 (FixedPitch 설정 및 Ligature 제거)"
+def add_arguments(parser: argparse.ArgumentParser) -> None:
+    """patch-font 명령어의 인자와 옵션을 파서에 등록합니다."""
+    parser.add_argument(
+        "inputs", nargs="+", help="패치할 TTF 파일 목록 또는 패턴 (예: *.ttf font.ttf)"
     )
     parser.add_argument(
         "-f", "--fixed-pitch", action="store_true", help="FixedPitch 속성 설정"
@@ -110,14 +120,12 @@ def main():
         "-l", "--remove-ligatures", action="store_true", help="Ligature(합자) 제거"
     )
     parser.add_argument(
-        "-o", "--output", type=str, help="패치 결과를 묶어서 생성할 output.ttc 파일 경로"
-    )
-    parser.add_argument(
-        "inputs", nargs="+", help="패치할 TTF 파일 목록 또는 패턴 (예: *.ttf font.ttf)"
+        "-o", "--output", metavar="FILE", type=str, help="패치 결과를 묶어서 생성할 output.ttc 파일 경로"
     )
 
-    args = parser.parse_args()
 
+def run(args: argparse.Namespace) -> None:
+    """파싱된 인자로 TTF 폰트 일괄 패치를 실행합니다."""
     input_files = []
     for pattern in args.inputs:
         matched = glob.glob(pattern)
@@ -167,6 +175,13 @@ def main():
         for original_path, font in patched_fonts:
             font.save(original_path)
             print(f" [+] 저장 완료: {original_path}")
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = create_parser(prog=f"pytools {COMMAND_NAME}", description=COMMAND_DESC)
+    add_arguments(parser)
+    args = parser.parse_args(argv)
+    run(args)
 
 
 if __name__ == "__main__":
